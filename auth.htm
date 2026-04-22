@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Firebase Auth</title>
+  <style>
+    :root {
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #dbe3ef;
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --error: #b91c1c;
+      --info: #1d4ed8;
+      --shadow: 0 24px 46px rgba(8, 15, 40, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      color: var(--text);
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background:
+        radial-gradient(circle at 15% 20%, #dbeafe 0%, transparent 36%),
+        radial-gradient(circle at 85% 10%, #bbf7d0 0%, transparent 28%),
+        linear-gradient(145deg, #eff6ff, #f8fafc 45%, #ecfeff);
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 430px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .title {
+      margin: 0;
+      font-size: 1.45rem;
+      letter-spacing: 0.2px;
+    }
+
+    .subtitle {
+      margin: 8px 0 14px;
+      font-size: 0.93rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .origin-warning {
+      margin: 0 0 14px;
+      border: 1px solid #fca5a5;
+      background: #fff1f2;
+      color: #881337;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+
+    .origin-warning code {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.8rem;
+      background: #ffe4e6;
+      padding: 2px 5px;
+      border-radius: 6px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 5px;
+      border: 1px solid var(--border);
+      background: #f1f5f9;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      border: 0;
+      border-radius: 8px;
+      padding: 9px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      background: transparent;
+      color: #334155;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background: #ffffff;
+      color: #0f172a;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    .panel-wrap {
+      position: relative;
+      min-height: 270px;
+    }
+
+    .panel {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateX(14px);
+    }
+
+    .panel.active {
+      pointer-events: auto;
+      animation: panelIn 0.28s ease forwards;
+    }
+
+    @keyframes panelIn {
+      from {
+        opacity: 0;
+        transform: translateX(14px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .field {
+      margin-bottom: 11px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 0.87rem;
+      color: #334155;
+    }
+
+    input {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 11px;
+      font-size: 0.93rem;
+      background: #fff;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    input:focus {
+      border-color: #0ea5e9;
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.17);
+    }
+
+    .btn {
+      width: 100%;
+      border: 0;
+      border-radius: 10px;
+      padding: 11px;
+      font-size: 0.93rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.2s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(0.97);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-google {
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #d1d5db;
+      margin-top: 10px;
+      font-weight: 600;
+    }
+
+    .status {
+      margin-top: 16px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px;
+      background: var(--surface-soft);
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .status-text {
+      font-weight: 600;
+      color: #1e293b;
+      word-break: break-word;
+    }
+
+    .btn-mini {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 0.84rem;
+      padding: 6px 10px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-mini:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    .hint {
+      margin-top: 13px;
+      font-size: 0.8rem;
+      color: #64748b;
+      line-height: 1.5;
+    }
+
+    .toast-stack {
+      position: fixed;
+      right: 16px;
+      top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 1000;
+      width: min(92vw, 360px);
+    }
+
+    .toast {
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.9rem;
+      color: #ffffff;
+      box-shadow: 0 12px 24px rgba(15, 23, 42, 0.18);
+      animation: toastIn 0.25s ease;
+    }
+
+    .toast.success {
+      background: #0f766e;
+    }
+
+    .toast.error {
+      background: var(--error);
+    }
+
+    .toast.info {
+      background: var(--info);
+    }
+
+    @keyframes toastIn {
+      from {
+        opacity: 0;
+        transform: translateY(-8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 480px) {
+      .auth-card {
+        padding: 16px;
+      }
+
+      .panel-wrap {
+        min-height: 286px;
+      }
+
+      .status {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="auth-card">
+    <h1 class="title">Firebase Auth</h1>
+    <p class="subtitle">Switch between Sign In and Sign Up with real-time feedback.</p>
+    <div id="originWarning" class="origin-warning" hidden>
+      You opened this file directly with <strong>file://</strong>. Firebase Auth popup/iframe flows are blocked on file origin.
+      Run a local server from this folder: <code>python -m http.server 5500</code>
+      and open <code>http://localhost:5500/auth.htm</code>.
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Authentication mode">
+      <button id="tabSignin" class="tab-btn active" type="button" role="tab" aria-selected="true">Sign In</button>
+      <button id="tabSignup" class="tab-btn" type="button" role="tab" aria-selected="false">Sign Up</button>
+    </div>
+
+    <div class="panel-wrap">
+      <section id="signinPanel" class="panel active" role="tabpanel" aria-label="Sign In">
+        <form id="signinForm" novalidate>
+          <div class="field">
+            <label for="signinEmail">Email</label>
+            <input id="signinEmail" type="email" placeholder="you@example.com" autocomplete="email" required />
+          </div>
+
+          <div class="field">
+            <label for="signinPassword">Password</label>
+            <input id="signinPassword" type="password" placeholder="Your password" autocomplete="current-password" required />
+          </div>
+
+          <button class="btn btn-primary" type="submit">Sign In</button>
+        </form>
+
+        <button id="googleSigninBtn" class="btn btn-google" type="button">Continue with Google</button>
+      </section>
+
+      <section id="signupPanel" class="panel" role="tabpanel" aria-label="Sign Up">
+        <form id="signupForm" novalidate>
+          <div class="field">
+            <label for="signupEmail">Email</label>
+            <input id="signupEmail" type="email" placeholder="you@example.com" autocomplete="email" required />
+          </div>
+
+          <div class="field">
+            <label for="signupPassword">Password</label>
+            <input id="signupPassword" type="password" placeholder="At least 6 characters" autocomplete="new-password" required />
+          </div>
+
+          <div class="field">
+            <label for="confirmPassword">Confirm Password</label>
+            <input id="confirmPassword" type="password" placeholder="Re-enter password" autocomplete="new-password" required />
+          </div>
+
+          <button class="btn btn-primary" type="submit">Create Account</button>
+        </form>
+
+        <button id="googleSignupBtn" class="btn btn-google" type="button">Sign Up with Google</button>
+      </section>
+    </div>
+
+    <div class="status">
+      <div id="authState" class="status-text">Not signed in</div>
+      <button id="signoutBtn" class="btn-mini" type="button" disabled>Sign Out</button>
+    </div>
+
+    <p class="hint">
+      Enable Email/Password and Google providers in Firebase Console > Authentication > Sign-in method.
+      If popup sign-in does not open when using a local file, run with localhost.
+    </p>
+  </main>
+
+  <div id="toastStack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.7.3/firebase-app.js";
+    import {
+      getAuth,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signInWithPopup,
+      GoogleAuthProvider,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.7.3/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAgPNsRkFaR_t54K6KuYISewBRgAAIKPSw",
+      authDomain: "my-mobile-app-d00d9.firebaseapp.com",
+      projectId: "my-mobile-app-d00d9",
+      storageBucket: "my-mobile-app-d00d9.firebasestorage.app",
+      messagingSenderId: "289680454418"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const googleProvider = new GoogleAuthProvider();
+    googleProvider.setCustomParameters({ prompt: "select_account" });
+
+    const tabSignin = document.getElementById("tabSignin");
+    const tabSignup = document.getElementById("tabSignup");
+    const signinPanel = document.getElementById("signinPanel");
+    const signupPanel = document.getElementById("signupPanel");
+    const signinForm = document.getElementById("signinForm");
+    const signupForm = document.getElementById("signupForm");
+    const googleSigninBtn = document.getElementById("googleSigninBtn");
+    const googleSignupBtn = document.getElementById("googleSignupBtn");
+    const signoutBtn = document.getElementById("signoutBtn");
+    const authState = document.getElementById("authState");
+    const toastStack = document.getElementById("toastStack");
+    const originWarning = document.getElementById("originWarning");
+    const isFileProtocol = window.location.protocol === "file:";
+
+    function showToast(message, type = "success") {
+      const toast = document.createElement("div");
+      toast.className = `toast ${type}`;
+      toast.textContent = message;
+      toastStack.prepend(toast);
+
+      window.setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transform = "translateY(-4px)";
+        window.setTimeout(() => toast.remove(), 200);
+      }, 3200);
+    }
+
+    function friendlyError(error) {
+      const code = error && error.code ? error.code : "";
+      const map = {
+        "auth/invalid-credential": "Wrong email or password.",
+        "auth/invalid-email": "Invalid email format.",
+        "auth/user-not-found": "No account found for this email.",
+        "auth/wrong-password": "Wrong password.",
+        "auth/email-already-in-use": "This email is already registered.",
+        "auth/weak-password": "Password is too weak (minimum 6 characters).",
+        "auth/popup-closed-by-user": "Google sign-in popup was closed.",
+        "auth/cancelled-popup-request": "Sign-in popup request was canceled.",
+        "auth/operation-not-allowed": "Provider not enabled in Firebase Console."
+      };
+      return map[code] || error.message || "Something went wrong. Please try again.";
+    }
+
+    function setMode(mode) {
+      const isSignin = mode === "signin";
+
+      tabSignin.classList.toggle("active", isSignin);
+      tabSignup.classList.toggle("active", !isSignin);
+
+      tabSignin.setAttribute("aria-selected", isSignin ? "true" : "false");
+      tabSignup.setAttribute("aria-selected", !isSignin ? "true" : "false");
+
+      signinPanel.classList.toggle("active", isSignin);
+      signupPanel.classList.toggle("active", !isSignin);
+    }
+
+    function getValue(id) {
+      return document.getElementById(id).value.trim();
+    }
+
+    function ensureSafeOrigin() {
+      if (!isFileProtocol) return true;
+      showToast("Use localhost URL for Firebase Auth. file:// origin is blocked.", "error");
+      return false;
+    }
+
+    if (isFileProtocol) {
+      originWarning.hidden = false;
+      showToast("Open this page using http://localhost:5500/auth.htm", "info");
+    }
+
+    tabSignin.addEventListener("click", () => setMode("signin"));
+    tabSignup.addEventListener("click", () => setMode("signup"));
+
+    signinForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!ensureSafeOrigin()) return;
+
+      const email = getValue("signinEmail");
+      const password = getValue("signinPassword");
+
+      if (!email || !password) {
+        showToast("Enter both email and password.", "error");
+        return;
+      }
+
+      if (auth.currentUser && auth.currentUser.email === email) {
+        showToast("You are already signed in with this account.", "info");
+        return;
+      }
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        showToast("Signed in successfully.", "success");
+        signinForm.reset();
+      } catch (error) {
+        showToast(friendlyError(error), "error");
+      }
+    });
+
+    signupForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!ensureSafeOrigin()) return;
+
+      const email = getValue("signupEmail");
+      const password = getValue("signupPassword");
+      const confirmPassword = getValue("confirmPassword");
+
+      if (!email || !password || !confirmPassword) {
+        showToast("All fields are required for sign up.", "error");
+        return;
+      }
+
+      if (password !== confirmPassword) {
+        showToast("Password and confirm password do not match.", "error");
+        return;
+      }
+
+      if (auth.currentUser) {
+        showToast("Sign out first before creating another account.", "info");
+        return;
+      }
+
+      try {
+        await createUserWithEmailAndPassword(auth, email, password);
+        showToast("Account created and signed in.", "success");
+        signupForm.reset();
+      } catch (error) {
+        showToast(friendlyError(error), "error");
+      }
+    });
+
+    async function runGoogleAuth(mode) {
+      if (!ensureSafeOrigin()) return;
+
+      if (mode === "signup" && auth.currentUser) {
+        showToast("You are already signed in. Sign out first to use another Google account.", "info");
+        return;
+      }
+
+      try {
+        const result = await signInWithPopup(auth, googleProvider);
+        const action = mode === "signup" ? "sign-up/sign-in" : "sign-in";
+        showToast(`Google ${action} successful: ${result.user.email}`, "success");
+      } catch (error) {
+        showToast(friendlyError(error), "error");
+      }
+    }
+
+    googleSigninBtn.addEventListener("click", () => runGoogleAuth("signin"));
+    googleSignupBtn.addEventListener("click", () => runGoogleAuth("signup"));
+
+    signoutBtn.addEventListener("click", async () => {
+      if (!auth.currentUser) {
+        showToast("You are already signed out.", "info");
+        return;
+      }
+
+      try {
+        await signOut(auth);
+        showToast("Signed out successfully.", "success");
+      } catch (error) {
+        showToast(friendlyError(error), "error");
+      }
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        authState.textContent = `Signed in as ${user.email || "Google user"}`;
+        signoutBtn.disabled = false;
+      } else {
+        authState.textContent = "Not signed in";
+        signoutBtn.disabled = true;
+      }
+    });
+  </script>
+</body>
+</html>
